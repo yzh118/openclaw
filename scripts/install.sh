@@ -1050,6 +1050,10 @@ parse_args() {
                 NO_PROMPT=1
                 shift
                 ;;
+            --no-modify-path)
+                NO_MODIFY_PATH=1
+                shift
+                ;;
             --help|-h)
                 HELP=1
                 shift
@@ -1578,13 +1582,17 @@ fix_npm_permissions() {
     mkdir -p "$HOME/.npm-global"
     npm config set prefix "$HOME/.npm-global"
 
-    # shellcheck disable=SC2016
-    local path_line='export PATH="$HOME/.npm-global/bin:$PATH"'
-    for rc in "$HOME/.bashrc" "$HOME/.zshrc"; do
-        if [[ -f "$rc" ]] && ! grep -q ".npm-global" "$rc"; then
-            echo "$path_line" >> "$rc"
-        fi
-    done
+    if [[ "${NO_MODIFY_PATH:-0}" == "1" ]]; then
+        ui_info "Skipping PATH modification (--no-modify-path specified)"
+    else
+        # shellcheck disable=SC2016
+        local path_line='export PATH="$HOME/.npm-global/bin:$PATH"'
+        for rc in "$HOME/.bashrc" "$HOME/.zshrc"; do
+            if [[ -f "$rc" ]] && ! grep -q ".npm-global" "$rc"; then
+                echo "$path_line" >> "$rc"
+            fi
+        done
+    fi
 
     export PATH="$HOME/.npm-global/bin:$PATH"
     ui_success "npm configured for user installs"
@@ -1737,6 +1745,11 @@ ensure_user_local_bin_on_path() {
     mkdir -p "$target"
 
     export PATH="$target:$PATH"
+
+    if [[ "${NO_MODIFY_PATH:-0}" == "1" ]]; then
+        ui_info "Skipping PATH modification (--no-modify-path specified)"
+        return 0
+    fi
 
     # shellcheck disable=SC2016
     local path_line='export PATH="$HOME/.local/bin:$PATH"'

@@ -1,0 +1,26 @@
+{
+  "name": "openclaw",
+  "version": "2026.4.2",
+  "bin": "dist/entry.js",
+  "pkg": {
+    "scripts": [
+      "dist/**/*.js",
+      "dist/**/*.mjs",
+      "dist/**/*.json"
+    ],
+    "assets": [
+      "assets/**/*",
+      "dist/**/*",
+      "skills/**/*",
+      "docs/**/*",
+      "node_modules/.pnpm/**/node-llama-cpp/**/*.node",
+      "node_modules/.pnpm/**/sharp/**/*.node",
+      "node_modules/.pnpm/**/canvas/**/*.node"
+    ],
+    "targets": [
+      "node22-win-x64"
+    ],
+    "outputPath": "release",
+    "compress": "GZip"
+  }
+}

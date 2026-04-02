@@ -8,7 +8,8 @@ param(
     [string]$GitDir = "$env:USERPROFILE\openclaw",
     [switch]$NoOnboard,
     [switch]$NoGitUpdate,
-    [switch]$DryRun
+    [switch]$DryRun,
+    [switch]$NoModifyPath
 )
 
 $ErrorActionPreference = "Stop"
@@ -289,6 +290,11 @@ function Resolve-PackageInstallSpec {
 
 function Add-ToPath {
     param([string]$Path)
+    
+    if ($NoModifyPath) {
+        Write-Host "Skipping PATH modification (NoModifyPath specified)" -Level info
+        return
+    }
     
     $currentPath = [Environment]::GetEnvironmentVariable("Path", "User")
     if ($currentPath -notlike "*$Path*") {

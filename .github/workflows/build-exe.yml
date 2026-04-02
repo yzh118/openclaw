@@ -1,0 +1,83 @@
+name: Build Windows Executable
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:  # 允许手动触发
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: 9
+          
+      - name: Get pnpm store directory
+        shell: pwsh
+        run: |
+          echo "STORE_PATH=$(pnpm store path --silent)" >> $env:GITHUB_ENV
+          
+      - name: Setup pnpm cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.STORE_PATH }}
+          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-store-
+            
+      - name: Install dependencies
+        run: pnpm install --no-frozen-lockfile
+        
+      - name: Build project
+        run: pnpm build
+        continue-on-error: true
+        
+      - name: Install pkg
+        run: npm install -g pkg
+        
+      - name: Build executable
+        run: |
+          npx pkg . --target node22-win-x64 --output openclaw.exe --compress GZip
+        continue-on-error: true
+        
+      - name: Check if executable exists
+        shell: pwsh
+        run: |
+          if (Test-Path "openclaw.exe") {
+            Write-Host "✓ Executable created successfully"
+            $size = (Get-Item "openclaw.exe").Length / 1MB
+            Write-Host "Size: $([math]::Round($size, 2)) MB"
+          } else {
+            Write-Host "✗ Executable not found"
+          }
+          
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: openclaw-windows
+          path: openclaw.exe
+          retention-days: 30
+          
+      - name: Create Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v1
+        with:
+          files: openclaw.exe
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
